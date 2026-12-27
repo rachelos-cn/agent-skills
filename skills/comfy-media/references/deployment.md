@@ -98,6 +98,26 @@ Verify: `curl -s http://127.0.0.1:8188/system_stats` returns JSON with
 6. **ComfyUI node cache**: re-submitting an identical workflow + seed returns instantly
    from cache without regenerating. Change the seed for a new video.
 
+## Adding text-to-image models (optional)
+
+The video stack above doubles as an image server. Add SDXL and/or SD1.5 checkpoints
+(fast in mainland China via ModelScope, ~45 MB/s):
+
+```bash
+mkdir -p models/checkpoints
+B=https://modelscope.cn/models
+curl -sL -o models/checkpoints/sd_xl_base_1.0.safetensors \
+  $B/AI-ModelScope/stable-diffusion-xl-base-1.0/resolve/master/sd_xl_base_1.0.safetensors   # ~6.9 GB
+curl -sL -o models/checkpoints/v1-5-pruned-emaonly.safetensors \
+  $B/AI-ModelScope/stable-diffusion-v1-5/resolve/master/v1-5-pruned-emaonly.safetensors      # ~4.3 GB
+docker restart <container>   # ComfyUI rescans model folders on start
+```
+
+Verified on the same P100: SD1.5 512×512 / 20 steps ≈ 20 s; SDXL 1024×1024 / 25 steps /
+cfg 6 ≈ 1.5-2 min. Community fine-tunes (realistic/anime SDXL checkpoints, ~6.5 GB each)
+drop into the same `models/checkpoints/` directory; on Pascal cards prefer fp16 safetensors
+checkpoints and avoid fp8-only files.
+
 ## Scaling up (optional)
 
 - 14B models (better quality) need GGUF Q4/Q5 quantizations + ComfyUI block-swap on 16 GB;
